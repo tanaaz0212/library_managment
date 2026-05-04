@@ -1,226 +1,175 @@
-# library_managment
+# Library Management System (SQL Project)
 
 ## Overview
 
-This project implements a complete **Library Management System** using MySQL.
-It includes database creation, table structures, relationships, sample data insertion, updates, deletes, joins, subqueries, window functions, ranking, categorization, and analytical queries.
+This project is a Library Management System implemented using MySQL. It demonstrates database design, data manipulation, and advanced SQL queries including joins, aggregations, subqueries, and window functions.
 
 The system manages:
 
-* **Authors**
-* **Books**
-* **Members**
-* **Transactions (borrowing/returning)**
-
-This README explains the database schema, sample data, and SQL queries included in the script.
+* Authors
+* Books
+* Members
+* Transactions (borrow/return records)
 
 ---
 
-##  Database Setup
+## Database Structure
 
-### Create & Select Database
-
-```sql
-DROP DATABASE IF EXISTS LIBRARY_MANAGMENT;
-CREATE DATABASE LIBRARY_MANAGMENT;
-USE LIBRARY_MANAGMENT;
-```
-
----
-
-##  Table Structure
-
-### 1. **Authors**
+### 1. Authors
 
 Stores information about book authors.
 
-```sql
-CREATE TABLE Authors (
-    author_id INT PRIMARY KEY AUTO_INCREMENT,
-    name VARCHAR(100) NOT NULL,
-    email VARCHAR(100)
-);
-```
-
-### 2. **Books**
-
-Stores book details along with author reference.
-
-```sql
-CREATE TABLE Books (
-    book_id INT PRIMARY KEY AUTO_INCREMENT,
-    author_id INT,
-    title VARCHAR(200) NOT NULL,
-    category VARCHAR(50),
-    isbn VARCHAR(20),
-    published_date DATE,
-    price DECIMAL(10,2),
-    available_copies INT DEFAULT 0,
-    FOREIGN KEY (author_id) REFERENCES Authors(author_id)
-);
-```
-
-### 3. **Members**
-
-Stores library member data.
-
-```sql
-CREATE TABLE Members (
-    member_id INT PRIMARY KEY AUTO_INCREMENT,
-    name VARCHAR(100) NOT NULL,
-    email VARCHAR(100),
-    phone_number VARCHAR(15),
-    membership_date DATE NOT NULL
-);
-```
-
-### 4. **Transactions**
-
-Tracks book borrowing and returning.
-
-```sql
-CREATE TABLE Transactions (
-    transaction_id INT PRIMARY KEY AUTO_INCREMENT,
-    member_id INT,
-    book_id INT,
-    borrow_date DATE NOT NULL,
-    return_date DATE,
-    fine_amount DECIMAL(10,2) DEFAULT 0,
-    FOREIGN KEY (member_id) REFERENCES Members(member_id),
-    FOREIGN KEY (book_id) REFERENCES Books(book_id)
-);
-```
+* `author_id` (Primary Key)
+* `name`
+* `email`
 
 ---
 
-## Sample Data Insertions
+### 2. Books
 
-The script inserts:
+Contains details of books available in the library.
 
-* **5 authors**
-* **8 books**
-* **5 members**
-* **7 transaction records**
-* Additional books, authors, and members for testing.
-
-Example:
-
-```sql
-INSERT INTO Authors (name, email) VALUES
-('Isaac Newton', 'newton@example.com'), ...
-```
+* `book_id` (Primary Key)
+* `author_id` (Foreign Key)
+* `title`
+* `category`
+* `isbn`
+* `published_date`
+* `price`
+* `available_copies`
 
 ---
 
-## Update Operations
+### 3. Members
 
-Examples include modifying book inventory:
+Stores library member details.
 
-```sql
-UPDATE Books
-SET available_copies = available_copies - 1
-WHERE book_id = 3;
-```
-
----
-
-## Delete Operations
-
-Delete inactive members:
-
-```sql
-DELETE FROM Members
-WHERE member_id NOT IN (
-    SELECT member_id FROM (
-        SELECT DISTINCT member_id
-        FROM Transactions
-        WHERE borrow_date >= DATE_SUB(CURDATE(), INTERVAL 1 YEAR)
-    ) AS active_members
-);
-```
+* `member_id` (Primary Key)
+* `name`
+* `email`
+* `phone_number`
+* `membership_date`
 
 ---
 
-##  Select Queries
+### 4. Transactions
 
-### Basic Queries
+Tracks borrowing and returning of books.
 
-* Books available
-* Books by year
-* Members before 2022
-* Books with zero copies
-* Science books under ₹500
-  and more.
+* `transaction_id` (Primary Key)
+* `member_id` (Foreign Key)
+* `book_id` (Foreign Key)
+* `borrow_date`
+* `return_date`
+* `fine_amount`
 
-### Joins
+---
 
-* Inner join Books ↔ Authors
-* Left join Members ↔ Transactions
-* Right join Books ↔ Transactions
-* Anti-joins (members who never borrowed)
+## Features and Functionalities
+
+### Data Initialization
+
+* Inserts sample data for authors, books, members, and transactions.
+
+### CRUD Operations
+
+* Create: Add new authors, books, members
+* Update: Modify available book copies
+* Delete: Remove inactive members
+
+### Filtering and Sorting
+
+* Books with available copies
+* Books published after a specific year
+* Top expensive books
+* Members based on membership date
 
 ### Aggregations
 
-* Count books by category
+* Count books per category
 * Average book price
-* Most borrowed book
 * Total fines collected
+* Most borrowed book
+
+### Joins
+
+* Inner Join: Books with authors
+* Left Join: Members with transactions
+* Right Join: Books never borrowed
 
 ### Subqueries
 
-* Books borrowed by certain members
-* Members with no transactions
+* Members who never borrowed books
+* Books borrowed by recent members
+
+### Date Functions
+
+* Calculate borrowing duration
+* Format dates
+* Monthly borrowing trends
 
 ### Window Functions
 
-Includes:
+* Ranking books by popularity
+* Cumulative borrowing per member
+* Moving average of monthly borrowings
 
-* Ranking borrowed books:
+### Conditional Logic
 
-```sql
-RANK() OVER (ORDER BY borrow_count DESC)
-```
-
-* Cumulative borrows per member
-* Moving average of monthly borrowing (3-month window)
+* Categorizing books (New, Classic, Regular)
+* Identifying active vs inactive members
 
 ---
 
-##  Analytics Queries
+## Advanced Concepts Used
 
-### Moving Average Borrowing Trend
-
-```sql
-AVG(total_borrowed) OVER (
-    ORDER BY borrow_month_date
-    RANGE BETWEEN INTERVAL 2 MONTH PRECEDING AND CURRENT ROW
-)
-```
-
-### Member Activity Status
-
-```sql
-CASE WHEN t.borrow_date >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
-```
-
-### Categorizing Books by Year
-
-```sql
-CASE
-  WHEN YEAR(published_date) > 2020 THEN 'New Arrival'
-```
+* Foreign Key Constraints
+* Nested Subqueries
+* Window Functions (`RANK()`, `SUM() OVER`)
+* CASE Statements
+* Aggregate Functions (`COUNT`, `AVG`, `SUM`)
+* Date Functions (`DATEDIFF`, `DATE_FORMAT`)
 
 ---
 
-##  Final Notes
+## How to Run
 
-This SQL project demonstrates:
+1. Open MySQL Workbench or Command Line Interface
+2. Run the SQL script:
 
-✔ Relational database design
-✔ Proper use of primary & foreign keys
-✔ Data insertion & manipulation
-✔ Complex joins & subqueries
-✔ Window functions (RANK, AVG, SUM)
-✔ Real-life library management operations
+   ```sql
+   SOURCE your_file_name.sql;
+   ```
+3. Select the database:
 
-You can directly run the full script in **MySQL Workbench**, **phpMyAdmin**, or any SQL-compatible environment.
+   ```sql
+   USE LIBRARY_MANAGMENT;
+   ```
+4. Execute queries as needed
+
+---
+
+## Example Queries Included
+
+* Find most borrowed book
+* Get total fines collected
+* List inactive members
+* Rank books by popularity
+* Monthly borrowing trends with moving averages
+
+---
+
+## Notes
+
+* Database name: `LIBRARY_MANAGMENT` (as defined in the script)
+* MySQL version 8 or above is recommended for window functions
+
+---
+
+## Future Improvements
+
+* Add book reservation system
+* Implement user roles (Admin/Member)
+* Add automated late return penalties
+* Create stored procedures and triggers
+* Build a frontend interface (web or application)
